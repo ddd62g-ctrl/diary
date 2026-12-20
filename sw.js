@@ -1,5 +1,5 @@
 // Offline cache for Voice diary. Bump VERSION after changing any file.
-const VERSION = 'vd-1';
+const VERSION = 'vd-2';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
