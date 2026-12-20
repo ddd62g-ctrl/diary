@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voice diary</title>
+<meta name="theme-color" content="#00a862">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diary">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eef5f0);--mute:light-dark(#5d6470,#9fb3a7);--line:light-dark(#e4e8ec,#1d3327);--g:#00a862;--mist:light-dark(#eafaf2,#0d2419);--card:light-dark(#fff,#0b1c13);--red:#d9363e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.05}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:14px}
+header .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#wd{color:var(--g);font-weight:600;font-size:15px;margin:0 0 4px}
+#dt{font-size:clamp(32px,9vw,46px)}
+#stats{color:var(--mute);font-size:14px;margin:0}
+</style>
+<header><div class="wrap">
+  <div><p id="wd">Today</p><h1 id="dt">&nbsp;</h1></div>
+  <p id="stats"></p>
+</div></header>
+
+<style>
+.band{background:var(--g);color:#fff;padding:20px 0 22px}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+#mic{flex:none;width:84px;height:84px;border-radius:50%;background:#fff;color:var(--g);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,60,30,.25)}
+#mic.on{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(255,255,255,.25)}}
+#status{flex:1;font-weight:600;font-size:17px;line-height:1.3}
+#status small{display:block;font-weight:400;font-size:13px;opacity:.9}
+#lang{flex:none;min-height:44px;min-width:56px;border:2px solid rgba(255,255,255,.7);border-radius:999px;font-weight:600;font-size:14px;color:#fff}
+.box{background:#fff;color:#0b0b10;border-radius:18px;padding:12px 14px;display:grid;gap:10px}
+#draft{width:100%;min-height:72px;border:0;resize:none;font:17px/1.45 Inter,sans-serif;color:#0b0b10;background:transparent;padding:2px}
+#draft::placeholder{color:#7c8590}
+#draft:focus{outline:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint{flex:1 1 160px;font-size:13px;color:#5d6470}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;font-weight:600}
+#add{background:#0b0b10;color:#fff}
+#add:disabled{opacity:.35;cursor:default}
+#clr{color:#5d6470}
+</style>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <button id="mic" aria-label="Start dictation"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button>
+    <div id="status">Tap to dictate<small>Stop talking or tap again to save</small></div>
+    <button id="lang" aria-label="Recognition language">RU</button>
+  </div>
+  <div class="box">
+    <textarea id="draft" rows="2" placeholder="Your words appear here. You can also type." enterkeyhint="done" autocapitalize="sentences" aria-label="New item"></textarea>
+    <div class="row">
+      <span class="hint" id="hint">Saved as the next item for today</span>
+      <button id="clr" class="btn" hidden>Clear</button>
+      <button id="add" class="btn" disabled>Add</button>
+    </div>
+  </div>
+</div></section>
+
+<style>
+main{padding:22px 0 40px}
+.day{margin-bottom:26px}
+.day h2{font-size:20px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day h2 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:44px 26px minmax(0,1fr);align-items:start;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ck{width:44px;height:44px;display:grid;place-items:center}
+.ck i{width:26px;height:26px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
+li.done .ck i{background:var(--g);border-color:var(--g)}
+.n{font:600 15px "Space Grotesk",sans-serif;color:var(--mute);padding-top:11px}
+.tx{padding:10px 2px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;min-height:44px}
+li.done .tx{text-decoration:line-through;color:var(--mute)}
+.meta{display:block;font-size:13px;color:var(--g)}
+.ed{grid-column:3;display:grid;gap:8px;padding:6px 0}
+.ed textarea{width:100%;min-height:80px;font:16px/1.45 Inter,sans-serif;border:2px solid var(--g);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);resize:vertical}
+.ed .row button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:600}
+.sv{background:var(--g);color:#fff}
+.dl{color:var(--red)}
+.cn{color:var(--mute)}
+.empty{background:var(--mist);border-radius:18px;padding:26px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font:600 20px "Space Grotesk",sans-serif;margin-bottom:4px}
+footer{border-top:1px solid var(--line);padding:18px 0 max(24px,env(safe-area-inset-bottom));color:var(--mute);font-size:13px}
+footer .row button,footer .row label{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);display:inline-flex;align-items:center;font-weight:600;color:var(--ink);font-size:14px;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b0b10;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;display:none;gap:14px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+#toast button{color:#5fe0a5;font-weight:600;min-height:32px}
+</style>
+<main><div class="wrap"><div id="list"></div></div></main>
+<footer><div class="wrap">
+  <p>Items are stored on this phone. Done items are removed 24 hours after you tick them.</p>
+  <div class="row"><button id="exp">Export backup</button><label>Import backup<input id="imp" type="file" accept="application/json,.json" hidden></label></div>
+</div></footer>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DAY = 864e5, LS = 'voiceDiary.v1';
+const pad = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseDay = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+let items = {}, lang = 'ru-RU', editing = null, lastRemoved = null, toastT = 0;
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(LS) || '{}'); items = s.items || {}; lang = s.lang || 'ru-RU'; return s.draft || ''; }
+  catch { return ''; }
+}
+function save() {
+  try { localStorage.setItem(LS, JSON.stringify({ items, lang, draft: $('draft').value })); } catch {}
+}
+function put(it) { it.updatedAt = Date.now(); items[it.id] = it; save(); render(); }
+function remove(id) { delete items[id]; save(); render(); }
+
+function addDraft() {
+  const t = $('draft').value.trim();
+  if (!t) return;
+  $('draft').value = ''; syncBtns();
+  const now = Date.now();
+  put({ id: uid(), text: t, day: dayKey(), createdAt: now, doneAt: null, updatedAt: now });
+  toast('Item saved', false);
+}
+function purge() {
+  const now = Date.now(); let ch = false;
+  for (const it of Object.values(items)) if (it.doneAt && now - it.doneAt >= DAY) { delete items[it.id]; ch = true; }
+  if (ch) save();
+}
+function toast(msg, undo) {
+  $('tmsg').textContent = msg; $('undo').hidden = !undo; $('toast').style.display = 'flex';
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').style.display = 'none'; lastRemoved = null; }, undo ? 5000 : 1500);
+}
+
+// ---------- render ----------
+function left(it) {
+  const ms = DAY - (Date.now() - it.doneAt);
+  const h = Math.floor(ms / 36e5), m = Math.max(1, Math.ceil((ms % 36e5) / 6e4));
+  return h >= 1 ? `Done · removes in ${h} h` : `Done · removes in ${m} min`;
+}
+function render() {
+  const now = new Date(), today = dayKey(now);
+  $('wd').textContent = now.toLocaleDateString('en-US', { weekday: 'long' });
+  $('dt').textContent = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  $('lang').textContent = lang === 'ru-RU' ? 'RU' : 'EN';
+  const all = Object.values(items);
+  const open = all.filter(i => !i.doneAt).length;
+  $('stats').textContent = all.length ? `${open} open · ${all.length - open} done` : '';
+  const days = {};
+  for (const it of all) (days[it.day] ||= []).push(it);
+  const keys = Object.keys(days).sort().reverse();
+  if (!keys.length) { $('list').innerHTML = `<div class="empty"><b>Nothing yet today</b>Tap the microphone and say your first item.</div>`; return; }
+  const yest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  $('list').innerHTML = keys.map(k => {
+    const list = days[k].sort((a, b) => a.createdAt - b.createdAt);
+    const name = k === today ? 'Today' : k === yest ? 'Yesterday'
+      : parseDay(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const o = list.filter(i => !i.doneAt).length;
+    return `<section class="day"><h2>${esc(name)}<small>${o} of ${list.length} open</small></h2><ol>${
+      list.map((it, n) => editing === it.id
+        ? `<li data-id="${esc(it.id)}"><span></span><span class="n">${n+1}</span><div class="ed">
+             <textarea id="et" aria-label="Edit item">${esc(it.text)}</textarea>
+             <div class="row"><button class="sv" data-a="save">Save</button><button class="cn" data-a="cancel">Cancel</button><button class="dl" data-a="del">Delete</button></div></div></li>`
+        : `<li data-id="${esc(it.id)}" class="${it.doneAt ? 'done' : ''}">
+             <button class="ck" data-a="tog" aria-label="${it.doneAt ? 'Mark as not done' : 'Mark as done'}"><i>${it.doneAt ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5 9-10"/></svg>' : ''}</i></button>
+             <span class="n">${n+1}</span>
+             <div class="tx" data-a="edit">${esc(it.text)}${it.doneAt ? `<span class="meta">${left(it)}</span>` : ''}</div></li>`
+      ).join('')}</ol></section>`;
+  }).join('');
+  if (editing) { const t = $('et'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+}
+
+// ---------- speech recognition ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, micOn = false, base = '', silence = 0;
+function setStatus(t, s) { $('status').innerHTML = `${esc(t)}<small>${esc(s)}</small>`; }
+function idleStatus() { setStatus('Tap to dictate', 'Stop talking or tap again to save'); }
+function stopMic() { clearTimeout(silence); try { rec && rec.stop(); } catch {} }
+function startMic() {
+  if (!SR) { setStatus('Use keyboard dictation', 'Tap the text box, then the mic on the keyboard'); $('draft').focus(); return; }
+  base = $('draft').value.trim();
+  rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = true;
+  rec.onstart = () => { micOn = true; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'Stop dictation'); setStatus('Listening…', 'Tap again when finished'); };
+  rec.onresult = e => {
+    let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    $('draft').value = (base ? base + ' ' : '') + t.trim(); syncBtns();
+    clearTimeout(silence); silence = setTimeout(stopMic, 2500);   // auto-save after a pause
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setStatus('Microphone blocked', 'Allow it in Settings › Safari › Microphone, or use the keyboard mic');
+    else if (e.error === 'no-speech') setStatus('Didn’t hear anything', 'Tap to try again');
+  };
+  rec.onend = () => {
+    micOn = false; rec = null; clearTimeout(silence);
+    $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'Start dictation');
+    const had = $('draft').value.trim();
+    addDraft();
+    if (had) idleStatus();
+  };
+  try { rec.start(); } catch { setStatus('Could not start', 'Tap to try again'); }
+}
+$('mic').addEventListener('click', () => micOn ? stopMic() : startMic());
+$('lang').addEventListener('click', () => { lang = lang === 'ru-RU' ? 'en-US' : 'ru-RU'; save(); render(); });
+if (!SR) setStatus('Use keyboard dictation', 'Tap the text box, then the mic on the keyboard');
+
+// ---------- events ----------
+const draft = $('draft');
+function syncBtns() { const has = !!draft.value.trim(); $('add').disabled = !has; $('clr').hidden = !has; }
+draft.addEventListener('input', () => { syncBtns(); save(); });
+draft.addEventListener('blur', () => { if (!micOn) addDraft(); });
+draft.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addDraft(); draft.blur(); } });
+for (const b of ['add', 'clr']) $(b).addEventListener('pointerdown', e => e.preventDefault());
+$('add').addEventListener('click', () => { if (micOn) stopMic(); else { addDraft(); draft.blur(); } });
+$('clr').addEventListener('click', () => { if (micOn) { base = ''; } draft.value = ''; syncBtns(); save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (micOn) stopMic(); else addDraft(); } else { purge(); render(); } });
+
+$('list').addEventListener('pointerdown', e => { if (e.target.closest('.ed button')) e.preventDefault(); });
+$('list').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'); if (!a) return;
+  const id = a.closest('li').dataset.id, it = items[id], act = a.dataset.a;
+  if (act === 'tog') put({ ...it, doneAt: it.doneAt ? null : Date.now() });
+  else if (act === 'edit') { editing = id; render(); }
+  else if (act === 'cancel') { editing = null; render(); }
+  else if (act === 'save') { const v = $('et').value.trim(); editing = null; v ? put({ ...it, text: v }) : render(); }
+  else if (act === 'del') { editing = null; lastRemoved = { ...it }; remove(id); toast('Item deleted', true); }
+});
+$('list').addEventListener('focusout', e => {
+  if (e.target.id !== 'et' || !editing) return;
+  const it = items[editing], v = e.target.value.trim(); editing = null;
+  if (it && v && v !== it.text) put({ ...it, text: v }); else render();
+});
+$('undo').addEventListener('click', () => { if (lastRemoved) { put(lastRemoved); lastRemoved = null; } $('toast').style.display = 'none'; });
+
+// ---------- backup ----------
+$('exp').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ app: 'voice-diary', exported: new Date().toISOString(), items }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `voice-diary-${dayKey()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$('imp').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); let n = 0;
+    for (const it of Object.values(d.items || {})) if (it && it.id && typeof it.text === 'string' && it.day) {
+      if (!items[it.id] || (items[it.id].updatedAt || 0) < (it.updatedAt || 0)) { items[it.id] = it; n++; }
+    }
+    purge(); save(); render(); toast(`Imported ${n} item${n === 1 ? '' : 's'}`, false);
+  } catch { toast('That file is not a diary backup', false); }
+  e.target.value = '';
+});
+
+// ---------- boot ----------
+draft.value = load(); syncBtns(); purge(); render();
+setInterval(() => { purge(); if (!editing && document.activeElement !== draft) render(); }, 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
